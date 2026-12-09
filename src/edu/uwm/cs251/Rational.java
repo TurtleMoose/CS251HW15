@@ -8,7 +8,7 @@ package edu.uwm.cs251;
  */
 public final class Rational implements Comparable<Rational> {
 
-	private final int den, num;
+	private final int num, den;
 	// Data Structure invariant:
 	// den must be positive and if num is zero, must be 1.
 	// If num is not zero than the gcd of the two
@@ -37,7 +37,21 @@ public final class Rational implements Comparable<Rational> {
 	 * @return GCD of the two arguments
 	 */
 	public static long gcd(long a, long b) {
-		return 0; // TODO
+		//for some reason
+		a=Math.abs(a);
+		b=Math.abs(b);
+		if(a==0||b==0) {return Math.max(Math.abs(a), Math.abs(b));}
+		if(a==Long.MIN_VALUE&&b==Long.MIN_VALUE) {return Long.MIN_VALUE;}
+		long l = Math.max(Math.abs(a), Math.abs(b));
+		long s = Math.min(Math.abs(a), Math.abs(b));
+		long remainder = l%s;
+		long lastDivisor = s;
+		while(remainder!=0) {
+			long t = remainder;
+			remainder = lastDivisor%remainder;
+			lastDivisor = t;
+		}
+		return Math.abs(lastDivisor); // TODO
 	}
 
 	/**
@@ -58,14 +72,21 @@ public final class Rational implements Comparable<Rational> {
 	private Rational (long m, long n) {
 		// TODO: Error checks and canonicalization (n cannot be negative and m,n must be in lowest terms)
 		// Leave these last lines in place:
+		if(n==0) {throw new ArithmeticException("Constructor 0");}
+		
+		if(n<0) {n=-n; m=-m;}
+		long l = Rational.gcd(m,n);;
+		m/=l;
+		n/=l;
+		if(n==Integer.MIN_VALUE) {throw new ArithmeticException("Constructor Min Value Error");}
 		num = Math.toIntExact(m); // will throw ArithmeticException if out of range
 		den = Math.toIntExact(n);
 	}
 
 	public static final Rational ZERO = new Rational(0,1);
-	public static final Rational ONE = null; // TODO
-	public static final Rational TWO = null; // TODO
-	public static final Rational HALF = null; // TODO;	
+	public static final Rational ONE = new Rational(1,1); // TODO
+	public static final Rational TWO = new Rational(2,1); // TODO
+	public static final Rational HALF = new Rational(1,2); // TODO;	
 
 	@Override
 	public String toString() {
@@ -83,7 +104,23 @@ public final class Rational implements Comparable<Rational> {
 	 * @exception ArithmeticException if the rational number cannot be represented.
 	 */
 	public static Rational fromString(String s) {
-		return null;
+		if(s!=s.trim()) {
+			throw new NumberFormatException("String starts or ends with ' ' ");
+		}
+		if(s.indexOf("/")==-1) {
+			throw new IllegalArgumentException("String needs '/' ");
+		}
+		if(s.indexOf("/")==0||s.indexOf("/")==s.length()-1) {
+			throw new NumberFormatException("String needs something on both sides of '/' ["+s+"] "+s.indexOf("/"));
+		}
+		if(Integer.parseInt(s.substring(s.indexOf("/")+1))==0) {
+			throw new ArithmeticException("Denom can not be 0");
+		}
+		try{
+			return new Rational( Integer.parseInt(s.substring(0,s.indexOf("/"))), Integer.parseInt(s.substring(s.indexOf("/")+1)) );
+		}catch(ArithmeticException e) {
+			throw new ArithmeticException("Rational number cannot be represented");
+		}
 	}
 
 	/**
@@ -91,13 +128,16 @@ public final class Rational implements Comparable<Rational> {
 	 * @return the closest double approximation
 	 */
 	public double asDouble() {
-		return 0.0; // TODO
+		return (double)num/(double)den; // TODO
 	}
 
 	@Override
 	public boolean equals(Object x) {
 		// TODO
-		return false;
+		if(x==null||!(x instanceof Rational)) {
+			return false;
+		}
+		return ((Rational)x).asDouble()==this.asDouble();
 	}
 
 	@Override
@@ -107,7 +147,7 @@ public final class Rational implements Comparable<Rational> {
 
 	@Override
 	public int compareTo(Rational r) {
-		return 0; // TODO
+		return (int)( (this.asDouble()-r.asDouble()>0)?Math.ceil(this.asDouble()-r.asDouble()):Math.floor(this.asDouble()-r.asDouble()) );
 	}
 
 	/**
@@ -118,21 +158,51 @@ public final class Rational implements Comparable<Rational> {
 	 * represented as m/n where both m and n are ints and n is positive.
 	 */
 	public Rational add(Rational r) {
-		return null; // TODO
+		int a = Integer.parseInt(r.toString().substring(0,r.toString().indexOf("/")));
+		int b = Integer.parseInt(r.toString().substring(r.toString().indexOf("/")+1));
+		int c = Integer.parseInt(this.toString().substring(0,this.toString().indexOf("/")));
+		int d = Integer.parseInt(this.toString().substring(this.toString().indexOf("/")+1));
+		if(b*d==0) {throw new ArithmeticException("cannot have 0 denominator");}
+		
+		return new Rational((long)a*(long)d+(long)b*(long)c,(long)b*(long)d);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/** 
+	 * Return the negative of this rational
+	 * @return the negative of this rational
+	 * @exception ArithmeticException if the negation cannot be represented.
+	 */
 	public Rational neg() {
-		return null; // TODO
+		int c = Integer.parseInt(this.toString().substring(0,this.toString().indexOf("/")));
+		int d = Integer.parseInt(this.toString().substring(this.toString().indexOf("/")+1));
+		if(c==Integer.MIN_VALUE) {throw new ArithmeticException("cannot negate rational containing min value");}
+		
+		return new Rational(-c,d);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/** 
+	 * Return the product of this and the argument rational numbers. 
+	 * @return rational that is the product of this and r
+	 * @param rational to multiply, must not be null
+	 * @exception ArithmeticException if the product cannot be represented. 
+	 * @exception NullPointerException if the argument is null. 
+	 */
 	public Rational mul(Rational r) {
-		return null; // TODO
+		int a = Integer.parseInt(r.toString().substring(0,r.toString().indexOf("/")));
+		int b = Integer.parseInt(r.toString().substring(r.toString().indexOf("/")+1));
+		int c = Integer.parseInt(this.toString().substring(0,this.toString().indexOf("/")));
+		int d = Integer.parseInt(this.toString().substring(this.toString().indexOf("/")+1));
+		return new Rational((long)a*(long)c, (long)b*(long)d);
 	}
 	
-	/** TODO: Write this documentation comment */
+	/** 
+	 * Return the multiplicative inverse of this rational
+	 * @return inverse of this rational
+	 * @exception ArithmeticException if cannot be represented
+	 */
 	public Rational inv() {
-		return null; // TODO
+		int c = Integer.parseInt(this.toString().substring(0,this.toString().indexOf("/")));
+		int d = Integer.parseInt(this.toString().substring(this.toString().indexOf("/")+1));
+		return new Rational(d,c);
 	}
 }
